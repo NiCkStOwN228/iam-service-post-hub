@@ -13,4 +13,5 @@ public final class ApiConstants {
     public static final String TIME_ZONE_PACKAGE_NAME = "java.time.zone";
     public static final String DASH = "-";
     public static final String EMPTY_STRING = "";
+    public static final String SPACE = " ";
 }
