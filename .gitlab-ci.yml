@@ -12,8 +12,8 @@ variables:
   IMAGE_NAME: iam-service-post-hub
   HOST: ${SERVER_IP}
   CI_REGISTRY: "docker.io"
-  CI_REGISTRY_USER: "shchypailo"
-  CI_REGISTRY_PASSWORD: "dckr_pat_CvlFFZgbkcB2NhC7NG5AtL4065o"
+  CI_REGISTRY_USER: "mykola4ernets"
+  CI_REGISTRY_PASSWORD: "dckr_pat_PXdH3uKMlLaE_0UD2RyrDdOcy04"
 
 before_script:
   - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
