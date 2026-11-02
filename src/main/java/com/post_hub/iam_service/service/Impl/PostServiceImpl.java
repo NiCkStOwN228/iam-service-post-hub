@@ -1,4 +1,4 @@
-package com.post_hub.iam_service.service.impl;
+package com.post_hub.iam_service.service.Impl;
 
 import com.post_hub.iam_service.kafka.service.KafkaMessageService;
 import com.post_hub.iam_service.mapper.PostMapper;
