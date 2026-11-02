@@ -1,5 +1,6 @@
 package com.post_hub.iam_service.service;
 
+import com.post_hub.iam_service.kafka.service.KafkaMessageService;
 import com.post_hub.iam_service.mapper.UserMapper;
 import com.post_hub.iam_service.model.dto.user.UserDTO;
 import com.post_hub.iam_service.model.entity.Role;
@@ -24,7 +25,6 @@ import java.util.Collections;
 import java.util.Optional;
 import java.util.Set;
 
-
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
-public class UserServiceTest {
+class UserServiceTest {
 
     @Mock
     private UserRepository userRepository;
@@ -45,6 +45,9 @@ public class UserServiceTest {
 
     @Mock
     private RoleRepository roleRepository;
+
+    @Mock
+    private KafkaMessageService kafkaMessageService;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -61,14 +64,14 @@ public class UserServiceTest {
         testUser = new User();
         testUser.setId(1);
         testUser.setUsername("TestUser");
-        testUser.setEmail("testuser@example.com");
+        testUser.setEmail("testuser@gmail.com");
         testUser.setPassword("encodedPassword");
         testUser.setRoles(Set.of(superAdminRole));
 
-        testUserDTO = new UserDTO();
+        testUserDTO  = new UserDTO();
         testUserDTO.setId(1);
         testUserDTO.setUsername("TestUser");
-        testUserDTO.setEmail("testuser@example.com");
+        testUserDTO.setEmail("testuser@gmail.com");
     }
 
     @Test
@@ -113,7 +116,6 @@ public class UserServiceTest {
         newUser.setRoles(Collections.singleton(superAdminRole));
 
         when(userMapper.createUser(request)).thenReturn(newUser);
-
         when(passwordEncoder.encode(request.getPassword())).thenReturn("encodedPassword");
         when(userRepository.save(any(User.class))).thenReturn(newUser);
         when(userMapper.toDto(newUser)).thenReturn(testUserDTO);
@@ -128,6 +130,7 @@ public class UserServiceTest {
         verify(userRepository, times(1)).existsByUsername(request.getUsername());
         verify(userRepository, times(1)).save(any(User.class));
         verify(userMapper, times(1)).toDto(newUser);
+        verify(kafkaMessageService, times(1)).sendUserCreatedMessage(newUser.getId(), newUser.getUsername());
     }
 
     @Test
