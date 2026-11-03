@@ -11,9 +11,7 @@ variables:
   SERVICE_NAME: iam-service
   IMAGE_NAME: iam-service-post-hub
   HOST: ${SERVER_IP}
-  CI_REGISTRY: "docker.io"
-  CI_REGISTRY_USER: "mykola4ernets"
-  CI_REGISTRY_PASSWORD: "dckr_pat_PXdH3uKMlLaE_0UD2RyrDdOcy04"
+  REGISTRY: "docker.io"
 
 before_script:
   - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
@@ -26,14 +24,12 @@ image_logs:
   image: docker:24.0.5
   stage: image_logs
   when: manual
-
   script:
     - ssh root@$HOST "docker logs --tail 1000 $SERVICE_NAME"
 
 docker_stop:
   stage: docker_stop
   when: manual
-
   script:
     - ssh root@$HOST "docker stop $SERVICE_NAME"
     - ssh root@$HOST "docker rm $SERVICE_NAME"
@@ -42,32 +38,25 @@ data_check:
   image: docker:24.0.5
   stage: data_check
   when: manual
-
   script:
     - |
       set -e
-      echo DOCKER_NETWORK $DOCKER_NETWORK
-      echo CI_REGISTRY $CI_REGISTRY
-      echo CI_REGISTRY_USER $CI_REGISTRY_USER
-      echo CI_REGISTRY_PASSWORD $CI_REGISTRY_PASSWORD
+      echo "REGISTRY $REGISTRY"
+      echo "DOCKER_USER $DOCKER_USER"
       ssh root@$HOST "docker ps -a"
 
 build_jar:
   image: maven:3.9.6-eclipse-temurin-21
   stage: build_jar
   when: manual
-
   cache:
     key: maven-cache
     paths:
       - ./.m2
-
   variables:
     MAVEN_OPTS: "-Dmaven.repo.local=./.m2/repository"
-
   script:
     - mvn clean install -Dgroups=!integration
-
   artifacts:
     paths:
       - target/*.jar
@@ -79,22 +68,14 @@ build_docker:
     - build_jar
   services:
     - docker:dind
-
   script:
     - |
       set -e
-      echo "!!!!!  Start build job   !!!!!"
-      echo "CI_COMMIT_BRANCH $CI_COMMIT_BRANCH"
-      echo "CI_PIPELINE_ID $CI_PIPELINE_ID"
-
-      echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"      
-      echo "!!!!!   LOGIN IS SUCCESSFUL  !!!!!"
-      
-      docker build -f docker/Dockerfile -t $CI_REGISTRY/$CI_REGISTRY_USER/$IMAGE_NAME:$CI_COMMIT_BRANCH-$CI_PIPELINE_ID .
-      echo "!!!!!   Built  !!!!!"
-
-      docker push "$CI_REGISTRY/$CI_REGISTRY_USER/$IMAGE_NAME:$CI_COMMIT_BRANCH-$CI_PIPELINE_ID"
-      echo "Docker image pushed to $CI_REGISTRY/$CI_REGISTRY_USER/$SERVICE_NAME:$CI_COMMIT_BRANCH-$CI_PIPELINE_ID"
+      IMAGE="$REGISTRY/$DOCKER_USER/$IMAGE_NAME:$CI_COMMIT_BRANCH-$CI_PIPELINE_ID"
+      echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USER" --password-stdin "$REGISTRY"
+      docker build -f docker/Dockerfile -t "$IMAGE" .
+      docker push "$IMAGE"
+      echo "Pushed $IMAGE"
 
 deploy:
   image: docker:24.0.5
@@ -104,23 +85,29 @@ deploy:
   services:
     - docker:dind
   when: manual
-
   script:
     - |
-      echo "!!!!! Start deploy job !!!!!"
-      echo "!!!!! CI_REGISTRY_USER '$CI_REGISTRY_USER' !!!!!"
-      echo "!!!!! CI_REGISTRY_PASSWORD '$CI_REGISTRY_PASSWORD' !!!!!"
-      ssh root@$HOST "docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY"
-      echo "!!!!! LOGIN IS SUCCESSFUL !!!!!"
-      
-      ssh root@$HOST "docker system prune -af"
-      ssh root@$HOST "docker pull $CI_REGISTRY/$CI_REGISTRY_USER/$IMAGE_NAME:$CI_COMMIT_BRANCH-$CI_PIPELINE_ID"
-      echo "!!!!! PULL is SUCCESSFUL !!!!!"
-      
+      set -e
+      IMAGE="$REGISTRY/$DOCKER_USER/$IMAGE_NAME:$CI_COMMIT_BRANCH-$CI_PIPELINE_ID"
+
+      # 1. логин в Docker Hub на сервере (пароль через stdin, в логе его нет)
+      echo "$DOCKER_PASSWORD" | ssh root@$HOST "docker login -u $DOCKER_USER --password-stdin $REGISTRY"
+
+      # 2. записываем переменные приложения на сервер в env-файл
+      printf '%s\n' \
+        "PROFILE=prod" \
+        "JWT_SECRET=$JWT_SECRET" \
+        "DB_HOST=$DB_HOST" \
+        "DB_NAME=$DB_NAME" \
+        "DB_USERNAME=$DB_USERNAME" \
+        "DB_PASSWORD=$DB_PASSWORD" \
+        "SERVER_IP=$SERVER_IP" \
+        | ssh root@$HOST "umask 077; cat > /root/$SERVICE_NAME.env"
+
+      # 3. обновляем контейнер
+      ssh root@$HOST "docker pull $IMAGE"
       ssh root@$HOST "docker stop $SERVICE_NAME || true"
       ssh root@$HOST "docker rm $SERVICE_NAME || true"
-      echo "!!!!! Docker stop and rm is SUCCESSFUL !!!!!"
-
-      echo "!!!!! RUNNING DOCKER !!!!!"
-      ssh root@$HOST "docker run -d --restart unless-stopped --name=$SERVICE_NAME -e PROFILE=prod -p $SERVICE_PORT:$SERVICE_PORT $CI_REGISTRY/$CI_REGISTRY_USER/$IMAGE_NAME:$CI_COMMIT_BRANCH-$CI_PIPELINE_ID"
-      echo "!!!!! Docker run is SUCCESSFUL !!!!!"
+      ssh root@$HOST "docker run -d --restart unless-stopped --name=$SERVICE_NAME --env-file /root/$SERVICE_NAME.env -p $SERVICE_PORT:$SERVICE_PORT $IMAGE"
+      ssh root@$HOST "docker image prune -f"
+      echo "Deploy finished"
