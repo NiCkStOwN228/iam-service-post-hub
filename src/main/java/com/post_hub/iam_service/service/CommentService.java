@@ -10,6 +10,8 @@ import com.post_hub.iam_service.model.response.PaginationResponse;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.domain.Pageable;
 
+import java.util.LinkedList;
+
 public interface CommentService {
 
     IamResponse<CommentDTO> getCommentById(@NotNull Integer commentId);
@@ -24,4 +26,5 @@ public interface CommentService {
 
     IamResponse<PaginationResponse<CommentSearchDTO>> searchComments(@NotNull CommentSearchRequest request, Pageable pageable);
 
+    IamResponse<LinkedList<CommentDTO>> findAllCommentsByUser();
 }

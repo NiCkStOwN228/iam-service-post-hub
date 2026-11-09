@@ -22,4 +22,5 @@ public class NewUserRequest {
     @NotBlank(message = "Email cannot be empty")
     @Size(max = 50)
     private String email;
+
 }

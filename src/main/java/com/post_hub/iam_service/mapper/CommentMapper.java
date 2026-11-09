@@ -13,6 +13,8 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
+import java.util.LinkedList;
+
 @Mapper(
         componentModel = "spring",
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
@@ -50,4 +52,5 @@ public interface CommentMapper {
     @Mapping(source = "deleted", target = "isDeleted")
     CommentSearchDTO toCommentSearchDTO(Comment comment);
 
+    LinkedList<CommentDTO> toDtoList(LinkedList<Comment> comments);
 }

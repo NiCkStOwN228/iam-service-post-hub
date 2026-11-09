@@ -10,6 +10,8 @@ import com.post_hub.iam_service.model.response.PaginationResponse;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.data.domain.Pageable;
 
+import java.util.LinkedList;
+
 public interface PostService {
 
     IamResponse<PostDTO> getById(@NotNull Integer userId);
@@ -24,4 +26,5 @@ public interface PostService {
 
     IamResponse<PaginationResponse<PostSearchDTO>> searchPosts(PostSearchRequest request, Pageable pageable);
 
+    IamResponse<LinkedList<PostDTO>> findAllPostsByUser();
 }

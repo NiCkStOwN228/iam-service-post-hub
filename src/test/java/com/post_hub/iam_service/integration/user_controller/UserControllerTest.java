@@ -39,7 +39,7 @@ import java.util.Objects;
 @AutoConfigureMockMvc
 @ExtendWith({MockitoExtension.class, SpringExtension.class})
 @Tag("integration")
-public class UserControllerTest {
+class UserControllerTest {
 
     @Autowired @Setter
     private MockMvc mockMvc;
@@ -82,24 +82,24 @@ public class UserControllerTest {
     @Test
     void getAllUsers_Unauthorized_401() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders
-                .get("/users/all"))
+                        .get("/users/all"))
                 .andExpect(MockMvcResultMatchers.status().isUnauthorized());
     }
 
     @Test
     @Transactional
-    void create_User_AsAdmin_OK_200() throws Exception {
+    void createUser_AsAdmin_OK_200() throws Exception {
         NewUserRequest request = new NewUserRequest(
                 "newUser",
                 "password123",
                 "newuser@gmail.com");
 
         MvcResult requestResult = mockMvc.perform(MockMvcRequestBuilders
-                .post("/users/create")
-        .header(HttpHeaders.AUTHORIZATION, adminJwt)
-        .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsBytes(request))
-                .accept(MediaType.APPLICATION_JSON))
+                        .post("/users/create")
+                        .header(HttpHeaders.AUTHORIZATION, adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(request))
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andReturn();
 
@@ -136,26 +136,26 @@ public class UserControllerTest {
 
         mockMvc.perform(MockMvcRequestBuilders
                         .put("/users/1")
-                .header(HttpHeaders.AUTHORIZATION, adminJwt)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsBytes(request))
-                .accept(MediaType.APPLICATION_JSON))
+                        .header(HttpHeaders.AUTHORIZATION, adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(request))
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(MockMvcResultMatchers.status().isOk());
     }
 
     @Test
     @Transactional
-    void deleteUser_asAdmin_200_OK() throws Exception {
+    void deleteUser_AsAdmin_200_OK() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders
-                .delete("/users/1")
-                .header(HttpHeaders.AUTHORIZATION, adminJwt)
-                .accept(MediaType.APPLICATION_JSON))
+                        .delete("/users/1")
+                        .header(HttpHeaders.AUTHORIZATION, adminJwt)
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(MockMvcResultMatchers.status().isOk());
     }
 
     @Test
     @Transactional
-    void deleteUser_asUser_Unauthorized_401() throws Exception {
+    void deleteUser_AsUser_Unauthorized_401() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders
                         .delete("/users/1")
                         .header(HttpHeaders.AUTHORIZATION, userJwt)
@@ -167,10 +167,8 @@ public class UserControllerTest {
         try {
             objectMapper.registerModule(new JavaTimeModule());
             return objectMapper.readValue(contentAsByteArray, new TypeReference<>() {});
-        }   catch (IOException e) {
+        } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
-
-
 }

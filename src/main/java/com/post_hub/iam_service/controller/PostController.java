@@ -16,9 +16,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.LinkedList;
 
 @Slf4j
 @RestController
@@ -76,7 +79,7 @@ public class PostController {
             @RequestParam(name = "limit", defaultValue = "10") int limit) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
 
-        Pageable pageable = PageRequest.of(page, limit);
+        Pageable pageable = PageRequest.of(page, limit, Sort.by("id").descending());
         IamResponse<PaginationResponse<PostSearchDTO>> response = postService.findAllPosts(pageable);
         return ResponseEntity.ok(response);
     }
@@ -91,6 +94,14 @@ public class PostController {
 
         Pageable pageable = PageRequest.of(page, limit);
         IamResponse<PaginationResponse<PostSearchDTO>> response = postService.searchPosts(request, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    @Operation(summary = "Get all posts by user", description = "Get all posts by user")
+    public ResponseEntity<IamResponse<LinkedList<PostDTO>>> getAllPostsByUser() {
+
+        IamResponse<LinkedList<PostDTO>> response = postService.findAllPostsByUser();
         return ResponseEntity.ok(response);
     }
 }

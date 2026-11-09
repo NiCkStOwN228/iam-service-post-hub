@@ -38,7 +38,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
-public class AuthServiceTest {
+class AuthServiceTest {
 
     @Mock
     private UserRepository userRepository;
@@ -143,7 +143,7 @@ public class AuthServiceTest {
     }
 
     @Test
-    void register_ValidRequest_CreatesUserSuccessfully() {
+    void registerUser_ValidRequest_CreatesUserSuccessfully() {
         RegistrationUserRequest request = new RegistrationUserRequest(
                 "newUser",
                 "newuser@gmail.com",
@@ -179,7 +179,6 @@ public class AuthServiceTest {
                 request.getPassword(),
                 request.getConfirmPassword()
         );
-
         verify(roleRepository, times(1)).findByName(IamServiceUserRole.USER.getRole());
         verify(userRepository, times(1)).save(any(User.class));
         verify(refreshTokenService, times(1)).generateOrUpdateRefreshToken(testUser);

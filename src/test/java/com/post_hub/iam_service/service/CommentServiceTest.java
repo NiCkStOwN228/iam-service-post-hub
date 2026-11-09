@@ -1,5 +1,6 @@
 package com.post_hub.iam_service.service;
 
+import com.post_hub.iam_service.kafka.service.KafkaMessageService;
 import com.post_hub.iam_service.mapper.CommentMapper;
 import com.post_hub.iam_service.model.dto.comment.CommentDTO;
 import com.post_hub.iam_service.model.entity.Comment;
@@ -7,7 +8,6 @@ import com.post_hub.iam_service.model.entity.Post;
 import com.post_hub.iam_service.model.entity.User;
 import com.post_hub.iam_service.model.exception.NotFoundException;
 import com.post_hub.iam_service.model.request.comment.CommentRequest;
-import com.post_hub.iam_service.model.request.user.LoginRequest;
 import com.post_hub.iam_service.repository.CommentRepository;
 import com.post_hub.iam_service.repository.PostRepository;
 import com.post_hub.iam_service.repository.UserRepository;
@@ -20,7 +20,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
 import java.util.Optional;
 
@@ -29,7 +28,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
-public class CommentServiceTest {
+class CommentServiceTest {
 
     @Mock
     private CommentRepository commentRepository;
@@ -46,10 +45,13 @@ public class CommentServiceTest {
     @Mock
     private ApiUtils apiUtils;
 
+    @Mock
+    private KafkaMessageService kafkaMessageService;
+
     @InjectMocks
     private CommentServiceImpl commentService;
 
-    private Comment testComment;
+    private Comment tesComment;
     private CommentDTO testCommentDTO;
     private User testUser;
     private Post testPost;
@@ -58,27 +60,27 @@ public class CommentServiceTest {
     void setUp() {
         testUser = new User();
         testUser.setId(1);
-        testUser.setUsername("testUser");
+        testUser.setUsername("TestUser");
 
         testPost = new Post();
         testPost.setId(1);
-        testPost.setTitle("testPost");
+        testPost.setTitle("TestPost");
 
-        testComment = new Comment();
-        testComment.setId(1);
-        testComment.setMessage("testComment");
-        testComment.setPost(testPost);
-        testComment.setUser(testUser);
+        tesComment = new Comment();
+        tesComment.setId(1);
+        tesComment.setMessage("Test Comment");
+        tesComment.setPost(testPost);
+        tesComment.setUser(testUser);
 
         testCommentDTO = new CommentDTO();
         testCommentDTO.setId(1);
-        testCommentDTO.setMessage("testComment");
+        testCommentDTO.setMessage("Test Comment");
     }
 
     @Test
     void getCommentById_CommentExists_ReturnsCommentDTO() {
-        when(commentRepository.findByIdAndDeletedFalse(1)).thenReturn(Optional.of(testComment));
-        when(commentMapper.toDto(testComment)).thenReturn(testCommentDTO);
+        when(commentRepository.findByIdAndDeletedFalse(1)).thenReturn(Optional.of(tesComment));
+        when(commentMapper.toDto(tesComment)).thenReturn(testCommentDTO);
 
         CommentDTO result = commentService.getCommentById(1).getPayload();
 
@@ -87,7 +89,7 @@ public class CommentServiceTest {
         assertEquals(testCommentDTO.getMessage(), result.getMessage());
 
         verify(commentRepository, times(1)).findByIdAndDeletedFalse(1);
-        verify(commentMapper, times(1)).toDto(testComment);
+        verify(commentMapper, times(1)).toDto(tesComment);
     }
 
     @Test
@@ -100,8 +102,29 @@ public class CommentServiceTest {
 
         verify(commentRepository, times(1)).findByIdAndDeletedFalse(999);
         verify(commentMapper, never()).toDto(any(Comment.class));
-
     }
 
+    @Test
+    void createComment_OK() {
+        CommentRequest request = new CommentRequest(1, "New comment");
 
+        when(apiUtils.getUserIdFromAuthentication()).thenReturn(testUser.getId());
+        when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
+        when(postRepository.findByIdAndDeletedFalse(testPost.getId())).thenReturn(Optional.of(testPost));
+        when(commentMapper.createComment(request, testUser, testPost)).thenReturn(tesComment);
+        when(commentRepository.save(any(Comment.class))).thenReturn(tesComment);
+        when(commentMapper.toDto(tesComment)).thenReturn(testCommentDTO);
+
+        CommentDTO result = commentService.createComment(request).getPayload();
+
+        assertNotNull(result);
+        assertEquals(testCommentDTO.getMessage(), result.getMessage());
+
+        verify(apiUtils, times(1)).getUserIdFromAuthentication();
+        verify(userRepository, times(1)).findById(testUser.getId());
+        verify(postRepository, times(1)).findByIdAndDeletedFalse(testPost.getId());
+        verify(commentRepository, times(1)).save(any(Comment.class));
+        verify(commentMapper, times(1)).toDto(any(Comment.class));
+        verify(kafkaMessageService, times(1)).sendCommentCreatedMessage(testUser.getId(), testPost.getId());
+    }
 }

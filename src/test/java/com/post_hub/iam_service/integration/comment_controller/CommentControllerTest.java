@@ -39,9 +39,10 @@ import java.util.Objects;
 @AutoConfigureMockMvc
 @ExtendWith({MockitoExtension.class, SpringExtension.class})
 @Tag("integration")
-public class CommentControllerTest {
+class CommentControllerTest {
 
-    @Autowired @Setter
+    @Autowired
+    @Setter
     private MockMvc mockMvc;
 
     @Autowired @Setter
@@ -64,7 +65,6 @@ public class CommentControllerTest {
     }
 
     @Test
-    @Transactional
     void getComments_OK_200() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders
                         .get("/comments/all")
@@ -75,8 +75,8 @@ public class CommentControllerTest {
 
     @Test
     @Transactional
-    void createComments_OK_200() throws Exception {
-        CommentRequest request = new CommentRequest(2 , "This is a test comment");
+    void createComment_OK_200() throws Exception {
+        CommentRequest request = new CommentRequest(2, "This is a test comment");
 
         MvcResult requestResult = mockMvc.perform(MockMvcRequestBuilders
                         .post("/comments/create")
@@ -87,19 +87,19 @@ public class CommentControllerTest {
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andReturn();
 
-        IamResponse<CommentDTO> response = parseCommentDTOResponse(requestResult.getResponse().getContentAsByteArray());
+        IamResponse<CommentDTO> response = parsePostDTOResponse(requestResult.getResponse().getContentAsByteArray());
 
         CommentDTO resultBody = Objects.nonNull(response.getPayload()) ? response.getPayload() : null;
         Assertions.assertTrue(response.isSuccess());
         Assertions.assertNotNull(resultBody);
-        Assertions.assertEquals(request.getPostId(), resultBody.getPostId());
         Assertions.assertEquals(request.getMessage(), resultBody.getMessage());
+        Assertions.assertEquals(request.getPostId(), resultBody.getPostId());
     }
 
     @Test
     @Transactional
     void updateComment_OK_200() throws Exception {
-        UpdateCommentRequest request = new UpdateCommentRequest(2 , "This is a updated test comment");
+        UpdateCommentRequest request = new UpdateCommentRequest(2, "This is a updated test comment");
 
         mockMvc.perform(MockMvcRequestBuilders
                         .put("/comments/1")
@@ -116,12 +116,11 @@ public class CommentControllerTest {
         mockMvc.perform(MockMvcRequestBuilders
                         .delete("/comments/1")
                         .header(HttpHeaders.AUTHORIZATION, currentJwt)
-                        .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(MockMvcResultMatchers.status().isOk());
     }
 
-    private IamResponse<CommentDTO> parseCommentDTOResponse(byte[] contentAsByteArray) {
+    private IamResponse<CommentDTO> parsePostDTOResponse(byte[] contentAsByteArray) {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             objectMapper.registerModule(new JavaTimeModule());

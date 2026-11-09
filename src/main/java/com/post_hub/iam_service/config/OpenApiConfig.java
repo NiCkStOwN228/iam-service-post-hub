@@ -1,5 +1,7 @@
 package com.post_hub.iam_service.config;
 
+import com.post_hub.iam_service.model.response.GateWayRequest;
+import com.post_hub.iam_service.model.response.GateWayResponse;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Contact;
@@ -61,6 +63,9 @@ public class OpenApiConfig {
         SpringDocUtils.getConfig().replaceWithClass(LocalDateTime.class, Long.class);
         SpringDocUtils.getConfig().replaceWithClass(LocalDate.class, Long.class);
         SpringDocUtils.getConfig().replaceWithClass(Date.class, Long.class);
+
+        SpringDocUtils.getConfig().addResponseWrapperToIgnore(GateWayResponse.class);
+        SpringDocUtils.getConfig().addRequestWrapperToIgnore(GateWayRequest.class);
 
         SpringDocUtils.getConfig().addResponseTypeToIgnore(GrantedAuthority.class);
 

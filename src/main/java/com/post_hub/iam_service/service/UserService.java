@@ -25,4 +25,5 @@ public interface UserService extends UserDetailsService {
 
     IamResponse<PaginationResponse<UserSearchDTO>> searchUsers(UserSearchRequest request, Pageable pageable);
 
+    IamResponse<UserDTO> getUserInfo(String username);
 }

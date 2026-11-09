@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.LinkedList;
+import java.util.List;
 
 @Entity
 @Table(name = "posts")
@@ -46,4 +48,22 @@ public class Post {
     @Column(name = "created_by")
     private String createdBy;
 
+    @Column(length = 2048)
+    private String image;
+
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Comment> comments = new LinkedList<>(); // Связь с комментариями
+
+    @Column(name = "comments_count", nullable = false, columnDefinition = "integer default 0")
+    private Integer commentsCount = 0;
+
+    public void incrementCommentsCount() {
+        this.commentsCount++;
+    }
+
+    public void decrementCommentsCount() {
+        if (this.commentsCount > 0) {
+            this.commentsCount--;
+        }
+    }
 }

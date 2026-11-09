@@ -16,9 +16,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
 
 @Slf4j
 @RestController
@@ -77,7 +80,7 @@ public class UserController {
             @RequestParam(name = "limit", defaultValue = "10") int limit) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
 
-        Pageable pageable = PageRequest.of(page, limit);
+        Pageable pageable = PageRequest.of(page, limit, Sort.by("id").descending());
         IamResponse<PaginationResponse<UserSearchDTO>> response = userService.findAllUsers(pageable);
         return ResponseEntity.ok(response);
     }
@@ -92,6 +95,13 @@ public class UserController {
 
         Pageable pageable = PageRequest.of(page, limit);
         IamResponse<PaginationResponse<UserSearchDTO>> response = userService.searchUsers(request, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("${end.points.info}")
+    @Operation(summary = "Get user info", description = "Get user info")
+    public ResponseEntity<IamResponse<UserDTO>> getUserData(Principal principal) {
+        IamResponse<UserDTO> response = userService.getUserInfo(principal.getName());
         return ResponseEntity.ok(response);
     }
 }

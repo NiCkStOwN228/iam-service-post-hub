@@ -12,6 +12,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
+import java.util.LinkedList;
 import java.util.Objects;
 
 @Mapper(
@@ -21,6 +22,8 @@ import java.util.Objects;
 )
 public interface PostMapper {
 
+    @Mapping(source = "image", target = "image")
+    @Mapping(source = "commentsCount", target = "commentsCount")
     PostDTO toPostDTO(Post post);
 
     @Mapping(target = "id", ignore = true)
@@ -38,6 +41,8 @@ public interface PostMapper {
 
     @Mapping(source = "deleted", target = "isDeleted")
     @Mapping(target = "createdBy", source = "user.username")
+    @Mapping(source = "image", target = "image")
     PostSearchDTO toPostSearchDTO(Post post);
 
+    LinkedList<PostDTO> toDtoList(LinkedList<Post> posts);
 }

@@ -16,9 +16,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.LinkedList;
 
 @Slf4j
 @Validated
@@ -76,7 +79,7 @@ public class CommentController {
             @RequestParam(name = "limit", defaultValue = "10") int limit) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
 
-        Pageable pageable = PageRequest.of(page, limit);
+        Pageable pageable = PageRequest.of(page, limit, Sort.by("id").descending());
         IamResponse<PaginationResponse<CommentSearchDTO>> response = commentService.findAllComments(pageable);
         return ResponseEntity.ok(response);
     }
@@ -92,6 +95,14 @@ public class CommentController {
         Pageable pageable = PageRequest.of(page, limit);
         IamResponse<PaginationResponse<CommentSearchDTO>> response = commentService.searchComments(request, pageable);
 
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    @Operation(summary = "Get all comments by user")
+    public ResponseEntity<IamResponse<LinkedList<CommentDTO>>> getAllCommentsByUser() {
+
+        IamResponse<LinkedList<CommentDTO>> response = commentService.findAllCommentsByUser();
         return ResponseEntity.ok(response);
     }
 }

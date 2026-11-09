@@ -1,9 +1,13 @@
 package com.post_hub.iam_service.service.Impl;
 
 import com.post_hub.iam_service.mapper.UserMapper;
+import com.post_hub.iam_service.model.constants.ApiConstants;
 import com.post_hub.iam_service.model.constants.ApiErrorMessage;
+import com.post_hub.iam_service.model.constants.ApiLogMessage;
 import com.post_hub.iam_service.model.entity.Role;
+import com.post_hub.iam_service.model.exception.InvalidPasswordException;
 import com.post_hub.iam_service.model.exception.NotFoundException;
+import com.post_hub.iam_service.model.request.user.ChangePasswordRequest;
 import com.post_hub.iam_service.model.request.user.LoginRequest;
 import com.post_hub.iam_service.model.dto.user.UserProfileDTO;
 import com.post_hub.iam_service.model.entity.RefreshToken;
@@ -18,6 +22,8 @@ import com.post_hub.iam_service.security.validation.AccessValidator;
 import com.post_hub.iam_service.service.AuthService;
 import com.post_hub.iam_service.service.RefreshTokenService;
 import com.post_hub.iam_service.service.model.IamServiceUserRole;
+import com.post_hub.iam_service.utils.ApiUtils;
+import com.post_hub.iam_service.utils.PasswordUtils;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +34,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -43,6 +50,7 @@ public class AuthServiceImpl implements AuthService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccessValidator accessValidator;
+    private final ApiUtils apiUtils;
 
     @Override
     @Transactional
@@ -94,6 +102,7 @@ public class AuthServiceImpl implements AuthService {
 
         User newUser = userMapper.fromDto(request);
         newUser.setPassword(passwordEncoder.encode(request.getPassword()));
+        newUser.setLastLogin(LocalDateTime.now());
         Set<Role> roles = new HashSet<>();
         roles.add(userRole);
         newUser.setRoles(roles);
@@ -107,4 +116,20 @@ public class AuthServiceImpl implements AuthService {
         return IamResponse.createSuccessfulWithNewToken(userProfileDTO);
     }
 
+    @Override
+    @Transactional
+    public IamResponse<String> changePassword(ChangePasswordRequest request) {
+        Integer userId = apiUtils.getUserIdFromAuthentication();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(userId)));
+
+        if (PasswordUtils.isNotValidPassword(request.getPassword())) {
+            throw new InvalidPasswordException(ApiErrorMessage.INVALID_PASSWORD.getMessage());
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        userRepository.save(user);
+
+        return IamResponse.createSuccessful(ApiLogMessage.PASSWORD_CHANGED_SUCCESSFULLY.getValue());
+    }
 }

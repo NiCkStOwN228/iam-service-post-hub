@@ -14,5 +14,6 @@ public class UpdatePostRequest implements Serializable {
     private String title;
     private String content;
     private Integer likes;
+    private String image;
 
 }

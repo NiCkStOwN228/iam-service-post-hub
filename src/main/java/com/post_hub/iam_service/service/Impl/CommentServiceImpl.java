@@ -28,8 +28,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.LinkedList;
 
 @Slf4j
 @Service
@@ -65,6 +68,7 @@ public class CommentServiceImpl implements CommentService {
 
         Comment comment = commentMapper.createComment(request, user, post);
         comment = commentRepository.save(comment);
+        post.incrementCommentsCount();
         postRepository.save(post);
 
         kafkaMessageService.sendCommentCreatedMessage(user.getId(), comment.getId());
@@ -106,6 +110,7 @@ public class CommentServiceImpl implements CommentService {
         commentRepository.save(comment);
 
         Post post = comment.getPost();
+        post.decrementCommentsCount();
         postRepository.save(post);
 
         kafkaMessageService.sendCommentDeletedMessage(comment.getUser().getId(), comment.getId());
@@ -153,4 +158,14 @@ public class CommentServiceImpl implements CommentService {
         return IamResponse.createSuccessful(response);
     }
 
+    @Transactional(readOnly = true)
+    public IamResponse<LinkedList<CommentDTO>> findAllCommentsByUser() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(username)));
+
+        LinkedList<Comment> comments = commentRepository.findAllByUserIdAndDeletedFalse(user.getId());
+        LinkedList<CommentDTO> commentDto = commentMapper.toDtoList(comments);
+        return IamResponse.createSuccessful(commentDto);
+    }
 }

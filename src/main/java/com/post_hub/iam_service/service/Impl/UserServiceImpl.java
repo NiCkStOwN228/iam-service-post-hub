@@ -118,7 +118,7 @@ public class UserServiceImpl implements UserService {
         user.setDeleted(true);
         userRepository.save(user);
 
-        kafkaMessageService.sendUserDeletedMessage(userId, user.getUsername());
+        kafkaMessageService.sendUserDeletedMessage(user.getId(), user.getUsername());
     }
 
     @Override
@@ -179,5 +179,15 @@ public class UserServiceImpl implements UserService {
                         .map(role -> new SimpleGrantedAuthority(role.getName()))
                         .collect(Collectors.toList())
         );
+    }
+
+    @Override
+    public IamResponse<UserDTO> getUserInfo(String username) {
+        return userRepository.findByUsername(username)
+                .map(user -> {
+                    UserDTO userDto = userMapper.toDto(user);
+                    return IamResponse.createSuccessful(userDto);
+                })
+                .orElse(IamResponse.createFailed(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(username)));
     }
 }

@@ -10,9 +10,11 @@ public class PostSearchRequest implements Serializable {
 
     private String title;
     private String content;
-    private String likes;
+    private Integer likes;
+    private String image;
 
     private Boolean deleted;
     private String keyword;
     private PostSortField sortField;
+
 }

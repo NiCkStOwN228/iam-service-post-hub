@@ -25,9 +25,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.LinkedList;
 
 @Service
 @RequiredArgsConstructor
@@ -99,7 +102,7 @@ public class PostServiceImpl implements PostService {
         post.setDeleted(true);
         postRepository.save(post);
 
-        kafkaMessageService.sendPostDeletedMessage(post.getUser().getId(), post.getId());
+        kafkaMessageService.sendPostDeletedMessage(post.getUser().getId(), postId);
     }
 
     @Override
@@ -142,4 +145,14 @@ public class PostServiceImpl implements PostService {
         return IamResponse.createSuccessful(response);
     }
 
+    @Transactional(readOnly = true)
+    public IamResponse<LinkedList<PostDTO>> findAllPostsByUser() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(username)));
+
+        LinkedList<Post> posts = postRepository.findAllByUserIdAndDeletedFalse(user.getId());
+        LinkedList<PostDTO> postDto = postMapper.toDtoList(posts);
+        return IamResponse.createSuccessful(postDto);
+    }
 }

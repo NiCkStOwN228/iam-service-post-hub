@@ -38,7 +38,7 @@ import java.util.Objects;
 @AutoConfigureMockMvc
 @ExtendWith({MockitoExtension.class, SpringExtension.class})
 @Tag("integration")
-public class PostControllerTest {
+class PostControllerTest {
 
     @Autowired @Setter
     private MockMvc mockMvc;
@@ -63,26 +63,25 @@ public class PostControllerTest {
     }
 
     @Test
-    @Transactional
     void getPosts_OK_200() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders
-                .get("/posts/all")
-                .header(HttpHeaders.AUTHORIZATION, currentJwt)
-                .accept(MediaType.APPLICATION_JSON))
+                        .get("/posts/all")
+                        .header(HttpHeaders.AUTHORIZATION, currentJwt)
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(MockMvcResultMatchers.status().isOk());
     }
 
     @Test
     @Transactional
     void createPost_OK_200() throws Exception {
-        NewPostRequest request = new NewPostRequest("Simple Title", "Simple content", 50);
+        NewPostRequest request = new NewPostRequest("Simple Title", "Simple content", 50, null);
 
         MvcResult requestResult = mockMvc.perform(MockMvcRequestBuilders
-                .post("/posts/create")
-                .header(HttpHeaders.AUTHORIZATION, currentJwt)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-                .accept(MediaType.APPLICATION_JSON))
+                        .post("/posts/create")
+                        .header(HttpHeaders.AUTHORIZATION, currentJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request))
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andReturn();
 
@@ -93,20 +92,20 @@ public class PostControllerTest {
         Assertions.assertNotNull(resultBody);
         Assertions.assertEquals(request.getTitle(), resultBody.getTitle());
         Assertions.assertEquals(request.getContent(), resultBody.getContent());
-        Assertions.assertEquals(request.getLikes(), resultBody.getLikes());
+        Assertions.assertEquals(request.getLikes() , resultBody.getLikes());
     }
 
     @Test
     @Transactional
     void updatePost_OK_200() throws Exception {
-        NewPostRequest request = new NewPostRequest("Updated Title", "Updated content", 50);
+        NewPostRequest request = new NewPostRequest("Updated Title", "Updated content", 50, null);
 
         mockMvc.perform(MockMvcRequestBuilders
-                .put("/posts/1")
-                .header(HttpHeaders.AUTHORIZATION, currentJwt)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request))
-                .accept(MediaType.APPLICATION_JSON))
+                        .put("/posts/1")
+                        .header(HttpHeaders.AUTHORIZATION, currentJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request))
+                        .accept(MediaType.APPLICATION_JSON))
                 .andExpect(MockMvcResultMatchers.status().isOk());
     }
 
@@ -116,7 +115,6 @@ public class PostControllerTest {
         mockMvc.perform(MockMvcRequestBuilders
                         .delete("/posts/1")
                         .header(HttpHeaders.AUTHORIZATION, currentJwt)
-                        .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(MockMvcResultMatchers.status().isOk());
     }

@@ -14,12 +14,14 @@ import java.io.Serializable;
 public class NewPostRequest implements Serializable {
 
     @NotBlank(message = "Title cannot be empty")
-    public String title;
+    private String title;
 
     @NotBlank(message = "Content cannot be empty")
-    public String content;
+    private String content;
 
     @NotNull(message = "Specify the number of likes")
-    public Integer likes;
+    private Integer likes;
+
+    private String image;
 
 }
