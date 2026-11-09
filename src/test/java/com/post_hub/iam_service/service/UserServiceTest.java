@@ -10,7 +10,7 @@ import com.post_hub.iam_service.model.exception.NotFoundException;
 import com.post_hub.iam_service.model.request.user.NewUserRequest;
 import com.post_hub.iam_service.repository.RoleRepository;
 import com.post_hub.iam_service.repository.UserRepository;
-import com.post_hub.iam_service.service.impl.UserServiceImpl;
+import com.post_hub.iam_service.service.Impl.UserServiceImpl;
 import com.post_hub.iam_service.service.model.IamServiceUserRole;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
