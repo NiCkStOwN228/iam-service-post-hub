@@ -12,7 +12,7 @@ public interface AuthService {
 
     IamResponse<UserProfileDTO> refreshAccessToken(String refreshToken);
 
-    IamResponse<UserProfileDTO> registerUser(RegistrationUserRequest request);
+    IamResponse<String> registerUser(RegistrationUserRequest request);
 
     IamResponse<String> changePassword(ChangePasswordRequest request);
 }

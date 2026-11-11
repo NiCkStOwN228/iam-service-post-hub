@@ -4,7 +4,9 @@ import com.post_hub.iam_service.mapper.UserMapper;
 import com.post_hub.iam_service.model.constants.ApiConstants;
 import com.post_hub.iam_service.model.constants.ApiErrorMessage;
 import com.post_hub.iam_service.model.constants.ApiLogMessage;
+import com.post_hub.iam_service.model.entity.EmailVerificationToken;
 import com.post_hub.iam_service.model.entity.Role;
+import com.post_hub.iam_service.model.enums.RegistrationStatus;
 import com.post_hub.iam_service.model.exception.InvalidPasswordException;
 import com.post_hub.iam_service.model.exception.NotFoundException;
 import com.post_hub.iam_service.model.request.user.ChangePasswordRequest;
@@ -20,6 +22,7 @@ import com.post_hub.iam_service.repository.UserRepository;
 import com.post_hub.iam_service.security.JwtTokenProvider;
 import com.post_hub.iam_service.security.validation.AccessValidator;
 import com.post_hub.iam_service.service.AuthService;
+import com.post_hub.iam_service.service.MailSenderService;
 import com.post_hub.iam_service.service.RefreshTokenService;
 import com.post_hub.iam_service.service.model.IamServiceUserRole;
 import com.post_hub.iam_service.utils.ApiUtils;
@@ -51,10 +54,17 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AccessValidator accessValidator;
     private final ApiUtils apiUtils;
+    private final MailSenderService mailSenderService;
 
     @Override
     @Transactional
     public IamResponse<UserProfileDTO> login(@NotNull LoginRequest request) {
+        User user = userRepository.findUserByEmailAndDeletedFalse(request.getEmail())
+                .orElseThrow(() -> new InvalidDataException(ApiErrorMessage.INVALID_USER_OR_PASSWORD.getMessage()));
+
+        if (user.getRegistrationStatus() != RegistrationStatus.ACTIVE) {
+            throw new InvalidDataException("Please confirm your email before login");
+        }
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
@@ -62,9 +72,6 @@ public class AuthServiceImpl implements AuthService {
         } catch (BadCredentialsException e) {
             throw new InvalidDataException(ApiErrorMessage.INVALID_USER_OR_PASSWORD.getMessage());
         }
-
-        User user = userRepository.findUserByEmailAndDeletedFalse(request.getEmail())
-                .orElseThrow(() -> new InvalidDataException(ApiErrorMessage.INVALID_USER_OR_PASSWORD.getMessage()));
 
         RefreshToken refreshToken = refreshTokenService.generateOrUpdateRefreshToken(user);
         String token = jwtTokenProvider.generateToken(user);
@@ -89,7 +96,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public IamResponse<UserProfileDTO> registerUser(@NotNull RegistrationUserRequest request) {
+    public IamResponse<String> registerUser(@NotNull RegistrationUserRequest request) {
         accessValidator.validateNewUser(
                 request.getUsername(),
                 request.getEmail(),
@@ -108,12 +115,10 @@ public class AuthServiceImpl implements AuthService {
         newUser.setRoles(roles);
         userRepository.save(newUser);
 
-        RefreshToken refreshToken  = refreshTokenService.generateOrUpdateRefreshToken(newUser);
-        String token = jwtTokenProvider.generateToken(newUser);
-        UserProfileDTO userProfileDTO = userMapper.toUserProfileDto(newUser, token, refreshToken.getToken());
-        userProfileDTO.setToken(token);
+        EmailVerificationToken token = mailSenderService.createToken(newUser);
+        mailSenderService.sendVerificationEmail(newUser.getEmail(), token.getToken());
 
-        return IamResponse.createSuccessfulWithNewToken(userProfileDTO);
+        return IamResponse.createSuccessful("Registration successful. Please chek your email to confirm your account");
     }
 
     @Override

@@ -7,6 +7,7 @@ import com.post_hub.iam_service.model.dto.user.UserProfileDTO;
 import com.post_hub.iam_service.model.request.user.RegistrationUserRequest;
 import com.post_hub.iam_service.model.response.IamResponse;
 import com.post_hub.iam_service.service.AuthService;
+import com.post_hub.iam_service.service.MailSenderService;
 import com.post_hub.iam_service.utils.ApiUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("${end.points.auth}")
 public class AuthController {
     private final AuthService authService;
+    private final MailSenderService mailSenderService;
 
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successful authorization",
@@ -66,13 +68,10 @@ public class AuthController {
     @PostMapping("${end.points.register}")
     @Operation(summary = "Register a new user", description = "Creates new user and returns authentication details")
     public ResponseEntity<?> register(
-            @RequestBody @Valid RegistrationUserRequest request,
-            HttpServletResponse response) {
+            @RequestBody @Valid RegistrationUserRequest request) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
 
-        IamResponse<UserProfileDTO> result = authService.registerUser(request);
-        Cookie authorizationCookie = ApiUtils.createAuthCookie(result.getPayload().getToken());
-        response.addCookie(authorizationCookie);
+        IamResponse<String> result = authService.registerUser(request);
 
         return ResponseEntity.ok(result);
     }
@@ -94,5 +93,12 @@ public class AuthController {
         response.addCookie(authorizationCookie);
 
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("${end.points.confirm}")
+    public ResponseEntity<IamResponse<String>> registerConfirmation(
+            @RequestParam String token) {
+        mailSenderService.validateToken(token);
+        return ResponseEntity.ok(IamResponse.createSuccessful("Email confirmed"));
     }
 }

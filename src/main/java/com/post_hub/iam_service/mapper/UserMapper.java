@@ -53,7 +53,7 @@ public interface UserMapper {
 
     @Mapping(target = "password", ignore = true)
     @Mapping(target = "roles", ignore = true)
-    @Mapping(target = "registrationStatus", expression = "java(RegistrationStatus.ACTIVE)")
+    @Mapping(target = "registrationStatus", expression = "java(RegistrationStatus.PENDING_CONFIRMATION)")
     User fromDto(RegistrationUserRequest request);
 
     default List<RoleDTO> mapRoles(Collection<Role> roles) {
