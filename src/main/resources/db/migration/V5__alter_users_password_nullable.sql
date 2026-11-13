@@ -1,0 +1,1 @@
+ALTER TABLE v1_iam_service.users ALTER COLUMN password DROP NOT NULL;
