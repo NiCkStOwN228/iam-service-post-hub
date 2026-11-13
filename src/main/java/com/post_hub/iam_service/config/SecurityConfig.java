@@ -104,8 +104,7 @@ public class SecurityConfig {
 
                             String jwt = jwtTokenProvider.generateToken(user);
 
-                            response.setContentType("application/json");
-                            response.getWriter().write("{\"token\":\"" + jwt + "\"}");
+                            response.sendRedirect("https://post-hub-chernets.shop/pages/oauth2-success.html?token=" + jwt);
                         }))
                 .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
 
