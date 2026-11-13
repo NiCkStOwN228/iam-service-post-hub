@@ -1,5 +1,6 @@
 package com.post_hub.iam_service.service.Impl;
 
+import com.post_hub.iam_service.model.constants.ApiEmailMessage;
 import com.post_hub.iam_service.model.entity.EmailVerificationToken;
 import com.post_hub.iam_service.model.entity.User;
 import com.post_hub.iam_service.model.enums.RegistrationStatus;
@@ -8,10 +9,12 @@ import com.post_hub.iam_service.repository.EmailVerificationTokenRepository;
 import com.post_hub.iam_service.repository.UserRepository;
 import com.post_hub.iam_service.service.MailSenderService;
 import com.post_hub.iam_service.utils.ApiUtils;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import jakarta.mail.*;
 
@@ -59,15 +62,24 @@ public class MailSenderServiceImpl implements MailSenderService {
     }
 
     @Override
-    public void sendVerificationEmail(String to, String token) {
-        String subject = "Confirm your registration";
-        String confirmationUrl = baseUrl + "/auth/confirm?token=" + token;
-        String message = "To complete your registration, please click the link below:\n" + confirmationUrl;
+    public void sendVerificationEmail(String email, String username, String token) {
+        String subject = ApiEmailMessage.SUBJECT_CONFIRM_REGISTRATION.getMessage();
+        String confirmationUrl = baseUrl + "auth/confirm?token=" + token;
+        String body = ApiEmailMessage.CONFIRM_REGISTRATION.getMessage(username, confirmationUrl);
 
-        SimpleMailMessage email = new SimpleMailMessage();
-        email.setTo(to);
-        email.setSubject(subject);
-        email.setText(message);
-        mailSender.send(email);
+        MimeMessage mimeMessage = mailSender.createMimeMessage();
+
+        try {
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "utf-8");
+            helper.setTo(email);
+            helper.setSubject(subject);
+            helper.setText(body, false);
+
+            helper.setFrom("posthubchernets@gmail.com", "Post-Hub service");
+
+            mailSender.send(mimeMessage);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to send email", e);
+        }
     }
 }

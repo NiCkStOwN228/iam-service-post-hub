@@ -1,6 +1,7 @@
 package com.post_hub.iam_service.controller;
 
 import com.post_hub.iam_service.model.constants.ApiLogMessage;
+import com.post_hub.iam_service.model.exception.NotFoundException;
 import com.post_hub.iam_service.model.request.user.ChangePasswordRequest;
 import com.post_hub.iam_service.model.request.user.LoginRequest;
 import com.post_hub.iam_service.model.dto.user.UserProfileDTO;
@@ -22,6 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
 
 @Slf4j
 @RestController
@@ -87,6 +90,7 @@ public class AuthController {
     }
 
     @GetMapping("${end.points.logout}")
+    @Operation(summary = "Logout", description = "Logout")
     public ResponseEntity<Void> logout(HttpServletResponse response) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
         Cookie authorizationCookie = ApiUtils.blockAuthCookie();
@@ -96,9 +100,15 @@ public class AuthController {
     }
 
     @GetMapping("${end.points.confirm}")
-    public ResponseEntity<IamResponse<String>> registerConfirmation(
-            @RequestParam String token) {
-        mailSenderService.validateToken(token);
-        return ResponseEntity.ok(IamResponse.createSuccessful("Email confirmed"));
+    @Operation(summary = "Email confirmation", description = "Email confirmation")
+    public void registerConfirmation(
+            @RequestParam String token, HttpServletResponse response) throws IOException {
+        log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
+        try {
+            mailSenderService.validateToken(token);
+            response.sendRedirect("/email-confirmed.html");
+        } catch (NotFoundException e) {
+            response.sendRedirect("/email-already-confirmed.html");
+        }
     }
 }

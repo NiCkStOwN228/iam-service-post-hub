@@ -41,6 +41,8 @@ public class SecurityConfig {
             new AntPathRequestMatcher("/auth/register", POST),
             new AntPathRequestMatcher("/auth/refresh/token", GET),
             new AntPathRequestMatcher("/auth/confirm/**"),
+            new AntPathRequestMatcher("/email-confirmed.html"),
+            new AntPathRequestMatcher("/email-already-confirmed.html"),
 
             new AntPathRequestMatcher("/posts/all", GET),
             new AntPathRequestMatcher("/comments/all", GET),

@@ -97,6 +97,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public IamResponse<String> registerUser(@NotNull RegistrationUserRequest request) {
+        userRepository.deleteByUsernameAndRegistrationStatus(request.getUsername(), RegistrationStatus.PENDING_CONFIRMATION);
+        userRepository.deleteByEmailAndRegistrationStatus(request.getEmail(), RegistrationStatus.PENDING_CONFIRMATION);
         accessValidator.validateNewUser(
                 request.getUsername(),
                 request.getEmail(),
@@ -116,7 +118,7 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(newUser);
 
         EmailVerificationToken token = mailSenderService.createToken(newUser);
-        mailSenderService.sendVerificationEmail(newUser.getEmail(), token.getToken());
+        mailSenderService.sendVerificationEmail(newUser.getEmail(), newUser.getUsername(), token.getToken());
 
         return IamResponse.createSuccessful("Registration successful. Please chek your email to confirm your account");
     }
