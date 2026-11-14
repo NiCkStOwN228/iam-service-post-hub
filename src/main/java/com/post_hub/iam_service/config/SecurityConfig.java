@@ -1,5 +1,6 @@
 package com.post_hub.iam_service.config;
 
+import com.post_hub.iam_service.kafka.service.KafkaMessageService;
 import com.post_hub.iam_service.model.constants.ApiErrorMessage;
 import com.post_hub.iam_service.model.entity.User;
 import com.post_hub.iam_service.model.enums.RegistrationStatus;
@@ -67,12 +68,14 @@ public class SecurityConfig {
             new AntPathRequestMatcher("/posts/all", GET),
             new AntPathRequestMatcher("/comments/all", GET),
             new AntPathRequestMatcher("/users/all", GET),
+            new AntPathRequestMatcher("/auth/oauth2/**", POST),
 
             new AntPathRequestMatcher("/v3/api-docs/**"),
             new AntPathRequestMatcher("/swagger-ui/**"),
             new AntPathRequestMatcher("/swagger-ui.html"),
             new AntPathRequestMatcher("/webjars/**"),
-            new AntPathRequestMatcher("/actuator/**")
+            new AntPathRequestMatcher("/actuator/**"),
+            new AntPathRequestMatcher("/oauth2/**")
     };
 
     @Bean
@@ -153,27 +156,36 @@ public class SecurityConfig {
     }
 
     @Bean
-    public OAuth2UserService<OAuth2UserRequest, OAuth2User> oAuth2UserService() {
+    public OAuth2UserService<OAuth2UserRequest, OAuth2User> oAuth2UserService(KafkaMessageService kafkaMessageService) {
         return request -> {
             OAuth2User oAuth2User = new DefaultOAuth2UserService().loadUser(request);
 
             String email = oAuth2User.getAttribute("email");
             String name = oAuth2User.getAttribute("name");
 
-            User user = userRepository.findUserByEmailAndDeletedFalse(email)
-                    .orElseGet(() -> {
-                        User newUser = new User();
-                        newUser.setEmail(email);
-                        newUser.setUsername(name);
-                        newUser.setPassword(null);
-                        newUser.setRegistrationStatus(RegistrationStatus.ACTIVE);
-                        newUser.setRoles(Set.of(roleRepository.findByName(IamServiceUserRole.USER.getRole())
-                                .orElseThrow(() -> new RuntimeException(ApiErrorMessage.USER_ROLE_NOT_FOUND.getMessage()))));
-                        return newUser;
-                    });
+            User user = userRepository.findByEmail(email).orElse(null);
+            boolean isNewUser = false;
+
+            if (user == null) {
+                user = new User();
+                user.setEmail(email);
+                user.setUsername(name);
+                user.setPassword(null);
+                user.setRegistrationStatus(RegistrationStatus.ACTIVE);
+                user.setRoles(Set.of(roleRepository.findByName(IamServiceUserRole.USER.getRole())
+                        .orElseThrow(() -> new RuntimeException(ApiErrorMessage.USER_ROLE_NOT_FOUND.getMessage()))));
+                isNewUser = true;
+            } else if (Boolean.TRUE.equals(user.getDeleted())) {
+                user.setDeleted(false);
+                user.setRegistrationStatus(RegistrationStatus.ACTIVE);
+            }
 
             user.setLastLogin(LocalDateTime.now());
             userRepository.save(user);
+
+            if (isNewUser) {
+                kafkaMessageService.sendUserRegisteredMessage(user.getId(), user.getUsername());
+            }
 
             return new DefaultOAuth2User(
                     List.of(new SimpleGrantedAuthority(IamServiceUserRole.USER.getRole())),

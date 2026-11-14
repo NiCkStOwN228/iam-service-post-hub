@@ -1,5 +1,6 @@
 package com.post_hub.iam_service.service.Impl;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.post_hub.iam_service.mapper.UserMapper;
 import com.post_hub.iam_service.model.constants.ApiConstants;
 import com.post_hub.iam_service.model.constants.ApiErrorMessage;
@@ -136,5 +137,39 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
 
         return IamResponse.createSuccessful(ApiLogMessage.PASSWORD_CHANGED_SUCCESSFULLY.getValue());
+    }
+
+    @Override
+    public IamResponse<String> loginWithGoogle(String token) {
+        GoogleIdToken.Payload payload = jwtTokenProvider.verifyGoogleToken(token);
+        String email = payload.getEmail();
+        String name = (String) payload.get("name");
+
+        User user = userRepository.findByEmail(email).orElse(null);
+        boolean isNewUser = false;
+
+        if (user == null) {
+            user = new User();
+            user.setEmail(email);
+            user.setUsername(name);
+            user.setPassword(null);
+            user.setRegistrationStatus(RegistrationStatus.ACTIVE);
+            user.setRoles(Set.of(roleRepository.findByName(IamServiceUserRole.USER.getRole())
+                    .orElseThrow(() -> new RuntimeException(ApiErrorMessage.USER_ROLE_NOT_FOUND.getMessage()))));
+            isNewUser = true;
+        } else if (Boolean.TRUE.equals(user.getDeleted())) {
+            user.setDeleted(false);
+            user.setRegistrationStatus(RegistrationStatus.ACTIVE);
+        }
+
+        user.setLastLogin(LocalDateTime.now());
+        userRepository.save(user);
+
+        if (isNewUser) {
+            kafkaMessageService.sendUserRegisteredMessage(user.getId(), user.getUsername());
+        }
+
+        String jwt = jwtTokenProvider.generateToken(user);
+        RefreshToken refreshToken = refreshTokenService.generateOrUpdateRefreshToken(user);
     }
 }

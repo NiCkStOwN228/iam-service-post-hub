@@ -1,6 +1,8 @@
 package com.post_hub.iam_service.controller;
 
 import com.post_hub.iam_service.model.constants.ApiLogMessage;
+import com.post_hub.iam_service.model.constants.ApiMessage;
+import com.post_hub.iam_service.model.dto.GoogleTokenRequestDTO;
 import com.post_hub.iam_service.model.request.user.ChangePasswordRequest;
 import com.post_hub.iam_service.model.request.user.LoginRequest;
 import com.post_hub.iam_service.model.dto.user.UserProfileDTO;
@@ -81,14 +83,16 @@ public class AuthController {
     public ResponseEntity<IamResponse<String>> changePassword(
             @RequestBody @Valid ChangePasswordRequest request) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
-        IamResponse<String> result = authService.changePassword(request);
 
+        IamResponse<String> result = authService.changePassword(request);
         return ResponseEntity.ok(result);
     }
 
     @GetMapping("${end.points.logout}")
+    @Operation(summary = "Logout", description = "Logout")
     public ResponseEntity<Void> logout(HttpServletResponse response) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
+
         Cookie authorizationCookie = ApiUtils.blockAuthCookie();
         response.addCookie(authorizationCookie);
 
@@ -96,9 +100,23 @@ public class AuthController {
     }
 
     @GetMapping("${end.points.confirm}")
+    @Operation(summary = "Email confirmation", description = "Email confirmation")
     public ResponseEntity<IamResponse<String>> registerConfirmation(
             @RequestParam String token) {
+        log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
+
         mailSenderService.validateToken(token);
-        return ResponseEntity.ok(IamResponse.createSuccessful("Email confirmed"));
+        return ResponseEntity.ok(IamResponse.createSuccessful(ApiMessage.EMAIL_CONFIRMED.getMessage()));
     }
+
+    @PostMapping("${end.points.oauth2.one.tap}")
+    public ResponseEntity<IamResponse<UserProfileDTO>> loginWithGoogleOneTap(
+            @RequestBody GoogleTokenRequestDTO request) {
+        log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
+
+        IamResponse<UserProfileDTO> result = authService.loginWithGoogle(request.getCredential());
+        return ResponseEntity.ok(result);
+    }
+
+
 }
