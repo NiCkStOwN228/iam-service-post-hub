@@ -39,6 +39,8 @@ public enum ApiErrorMessage {
             + ApiConstants.REQUIRED_MIN_DIGITS_NUMBER_IN_PASSWORD + " digit(s). "),
     HAVE_NO_ACCESS("You don't have the necessary permissions"),
     KAFKA_SEND_FAILED("Kafka message didn't send."),
+
+    UNSUPPORTED_OAUTH2_PROVIDER("Unsupported OAuth2 provider: "),
     ;
 
     private final String message;

@@ -1,10 +1,11 @@
 package com.post_hub.iam_service.service.Impl;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.post_hub.iam_service.kafka.service.KafkaMessageService;
 import com.post_hub.iam_service.mapper.UserMapper;
-import com.post_hub.iam_service.model.constants.ApiConstants;
 import com.post_hub.iam_service.model.constants.ApiErrorMessage;
 import com.post_hub.iam_service.model.constants.ApiLogMessage;
+import com.post_hub.iam_service.model.constants.ApiMessage;
 import com.post_hub.iam_service.model.entity.EmailVerificationToken;
 import com.post_hub.iam_service.model.entity.Role;
 import com.post_hub.iam_service.model.enums.RegistrationStatus;
@@ -56,6 +57,7 @@ public class AuthServiceImpl implements AuthService {
     private final AccessValidator accessValidator;
     private final ApiUtils apiUtils;
     private final MailSenderService mailSenderService;
+    private final KafkaMessageService kafkaMessageService;
 
     @Override
     @Transactional
@@ -64,8 +66,9 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new InvalidDataException(ApiErrorMessage.INVALID_USER_OR_PASSWORD.getMessage()));
 
         if (user.getRegistrationStatus() != RegistrationStatus.ACTIVE) {
-            throw new InvalidDataException("Please confirm your email before login");
+            throw new InvalidDataException(ApiErrorMessage.CONFIRM_YOUR_EMAIL.getMessage());
         }
+
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
@@ -98,6 +101,9 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public IamResponse<String> registerUser(@NotNull RegistrationUserRequest request) {
+        userRepository.deleteByUsernameAndRegistrationStatus(request.getUsername(), RegistrationStatus.PENDING_CONFIRMATION);
+        userRepository.deleteByEmailAndRegistrationStatus(request.getEmail(), RegistrationStatus.PENDING_CONFIRMATION);
+
         accessValidator.validateNewUser(
                 request.getUsername(),
                 request.getEmail(),
@@ -116,10 +122,12 @@ public class AuthServiceImpl implements AuthService {
         newUser.setRoles(roles);
         userRepository.save(newUser);
 
-        EmailVerificationToken token = mailSenderService.createToken(newUser);
-        mailSenderService.sendVerificationEmail(newUser.getEmail(), token.getToken());
+        kafkaMessageService.sendUserRegisteredMessage(newUser.getId(), newUser.getUsername());
 
-        return IamResponse.createSuccessful("Registration successful. Please chek your email to confirm your account");
+        EmailVerificationToken token = mailSenderService.createToken(newUser);
+        mailSenderService.sendVerificationEmail(newUser.getEmail(), newUser.getUsername(), token.getToken());
+
+        return IamResponse.createSuccessful(ApiMessage.REGISTRATION_SUCCESSFUL.getMessage());
     }
 
     @Override
@@ -140,8 +148,9 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public IamResponse<String> loginWithGoogle(String token) {
-        GoogleIdToken.Payload payload = jwtTokenProvider.verifyGoogleToken(token);
+    @Transactional
+    public IamResponse<UserProfileDTO> loginWithGoogle(String googleToken) {
+        GoogleIdToken.Payload payload = jwtTokenProvider.verifyGoogleToken(googleToken);
         String email = payload.getEmail();
         String name = (String) payload.get("name");
 
@@ -171,5 +180,9 @@ public class AuthServiceImpl implements AuthService {
 
         String jwt = jwtTokenProvider.generateToken(user);
         RefreshToken refreshToken = refreshTokenService.generateOrUpdateRefreshToken(user);
+        UserProfileDTO profileDTO = userMapper.toUserProfileDto(user, jwt, refreshToken.getToken());
+        profileDTO.setToken(jwt);
+        return IamResponse.createSuccessfulWithNewToken(profileDTO);
     }
+
 }

@@ -8,15 +8,19 @@ import lombok.Getter;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public enum ApiKafkaMessage {
 
-    USER_CREATED("User '%s' was successfully created with ID: %s"),
+    USER_CREATED("User '%s' was successfully created"),
     USER_UPDATED("User '%s' was successfully updated"),
     USER_DELETED("User '%s' was successfully deleted"),
-    POST_CREATED("Post created by userId: %s, postId: %s"),
-    POST_UPDATED("Post with ID: '%s' was successfully updated"),
-    POST_DELETED("Post with ID: '%s' was deleted by userId: '%s'"),
-    COMMENT_CREATED("Comment created by userId: %s, commentId: %s"),
-    COMMENT_UPDATED("Comment: '%s' was updated by userId: %s, commentId: %s"),
-    COMMENT_DELETED("Comment with ID: '%s' was deleted by userId: %s"),
+
+    POST_CREATED("User '%s' created post titled: '%s'"),
+    POST_UPDATED("User '%s' updated post titled: '%s'"),
+    POST_DELETED("User '%s' deleted post titled: '%s'"),
+
+    COMMENT_CREATED("User '%s' created comment: '%s'"),
+    COMMENT_UPDATED("User '%s' updated comment: '%s'"),
+    COMMENT_DELETED("User '%s' deleted comment: '%s'"),
+
+    USER_REGISTERED("User '%s' was successfully registered"),
     ;
 
     private final String value;

@@ -1,7 +1,9 @@
 package com.post_hub.iam_service.service;
 
+import com.post_hub.iam_service.kafka.service.KafkaMessageService;
 import com.post_hub.iam_service.mapper.UserMapper;
 import com.post_hub.iam_service.model.dto.user.UserProfileDTO;
+import com.post_hub.iam_service.model.entity.EmailVerificationToken;
 import com.post_hub.iam_service.model.entity.RefreshToken;
 import com.post_hub.iam_service.model.entity.Role;
 import com.post_hub.iam_service.model.entity.User;
@@ -63,6 +65,12 @@ class AuthServiceTest {
 
     @Mock
     private AccessValidator accessValidator;
+
+    @Mock
+    private MailSenderService mailSenderService;
+
+    @Mock
+    private KafkaMessageService kafkaMessageService;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -130,6 +138,9 @@ class AuthServiceTest {
     void login_InvalidCredentials_ThrowsException() {
         LoginRequest request = new LoginRequest("test@gmail.com", "wrongPassword");
 
+        when(userRepository.findUserByEmailAndDeletedFalse(request.getEmail()))
+                .thenReturn(Optional.of(testUser));
+
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenThrow(new BadCredentialsException("Invalid credentials"));
 
@@ -137,52 +148,54 @@ class AuthServiceTest {
 
         assertTrue(exception.getMessage().contains("Invalid"));
 
-        verify(userRepository, never()).findUserByEmailAndDeletedFalse(request.getEmail());
-        verify(refreshTokenService, never()).generateOrUpdateRefreshToken(any(User.class));
-        verify(jwtTokenProvider, never()).generateToken(any(User.class));
+        verify(userRepository, times(1)).findUserByEmailAndDeletedFalse(request.getEmail());
+        verify(authenticationManager, times(1)).authenticate(any(UsernamePasswordAuthenticationToken.class));
+
+        verify(refreshTokenService, never()).generateOrUpdateRefreshToken(any());
+        verify(jwtTokenProvider, never()).generateToken(any());
+        verify(userMapper, never()).toUserProfileDto(any(), any(), any());
     }
 
-//    @Test
-//    void registerUser_ValidRequest_CreatesUserSuccessfully() {
-//        RegistrationUserRequest request = new RegistrationUserRequest(
-//                "newUser",
-//                "newuser@gmail.com",
-//                "password123!",
-//                "password123!"
-//        );
-//
-//        doNothing().when(accessValidator).validateNewUser(
-//                request.getUsername(),
-//                request.getEmail(),
-//                request.getPassword(),
-//                request.getConfirmPassword()
-//        );
-//
-//        when(roleRepository.findByName(IamServiceUserRole.USER.getRole())).thenReturn(Optional.of(userRole));
-//        when(userMapper.fromDto(request)).thenReturn(testUser);
-//        when(passwordEncoder.encode(request.getPassword())).thenReturn("hashedPassword");
-//        when(userRepository.save(any(User.class))).thenReturn(testUser);
-//        when(refreshTokenService.generateOrUpdateRefreshToken(testUser)).thenReturn(testRefreshToken);
-//        when(jwtTokenProvider.generateToken(testUser)).thenReturn("access_token_123");
-//        when(userMapper.toUserProfileDto(testUser, "access_token_123", testRefreshToken.getToken()))
-//                .thenReturn(testUserProfileDTO);
-//
-//        IamResponse<UserProfileDTO> result = authService.registerUser(request);
-//
-//        assertNotNull(result);
-//        assertEquals("access_token_123", result.getPayload().getToken());
-//        assertEquals("refresh_token_123", result.getPayload().getRefreshToken());
-//
-//        verify(accessValidator, times(1)).validateNewUser(
-//                request.getUsername(),
-//                request.getEmail(),
-//                request.getPassword(),
-//                request.getConfirmPassword()
-//        );
-//        verify(roleRepository, times(1)).findByName(IamServiceUserRole.USER.getRole());
-//        verify(userRepository, times(1)).save(any(User.class));
-//        verify(refreshTokenService, times(1)).generateOrUpdateRefreshToken(testUser);
-//        verify(jwtTokenProvider, times(1)).generateToken(testUser);
-//        verify(userMapper, times(1)).toUserProfileDto(testUser, "access_token_123", testRefreshToken.getToken());
-//    }
+    @Test
+    void registerUser_ValidRequest_CreatesUserSuccessfully() {
+        RegistrationUserRequest request = new RegistrationUserRequest(
+                "newUser",
+                "newuser@gmail.com",
+                "password123!",
+                "password123!"
+        );
+
+        doNothing().when(accessValidator).validateNewUser(
+                request.getUsername(),
+                request.getEmail(),
+                request.getPassword(),
+                request.getConfirmPassword()
+        );
+
+        when(roleRepository.findByName(IamServiceUserRole.USER.getRole())).thenReturn(Optional.of(userRole));
+        when(userMapper.fromDto(request)).thenReturn(testUser);
+        when(passwordEncoder.encode(request.getPassword())).thenReturn("hashedPassword");
+        when(userRepository.save(any(User.class))).thenReturn(testUser);
+
+        EmailVerificationToken verificationToken = new EmailVerificationToken();
+        verificationToken.setToken("mocked-token");
+        when(mailSenderService.createToken(testUser)).thenReturn(verificationToken);
+
+        doNothing().when(mailSenderService)
+                .sendVerificationEmail("test@gmail.com", "TestUser", "mocked-token");
+
+        doNothing().when(kafkaMessageService).sendUserRegisteredMessage(anyInt(), anyString());
+
+        IamResponse<String> result = authService.registerUser(request);
+
+        assertNotNull(result);
+        assertEquals("Registration successful. Please check your email to confirm your account", result.getPayload());
+
+        verify(accessValidator).validateNewUser(any(), any(), any(), any());
+        verify(roleRepository).findByName(IamServiceUserRole.USER.getRole());
+        verify(userRepository, times(1)).save(any(User.class));
+        verify(mailSenderService).createToken(testUser);
+        verify(mailSenderService).sendVerificationEmail("test@gmail.com", "TestUser", "mocked-token");
+        verify(kafkaMessageService).sendUserRegisteredMessage(anyInt(), anyString());
+    }
 }

@@ -53,6 +53,7 @@ public class SecurityConfig {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final JwtTokenProvider jwtTokenProvider;
+    private final KafkaMessageService kafkaMessageService;
 
     private static final String GET = "GET";
     private static final String POST = "POST";
@@ -69,6 +70,7 @@ public class SecurityConfig {
             new AntPathRequestMatcher("/comments/all", GET),
             new AntPathRequestMatcher("/users/all", GET),
             new AntPathRequestMatcher("/auth/oauth2/**", POST),
+            new AntPathRequestMatcher("/login/oauth2/code/**", GET),
 
             new AntPathRequestMatcher("/v3/api-docs/**"),
             new AntPathRequestMatcher("/swagger-ui/**"),
@@ -102,8 +104,23 @@ public class SecurityConfig {
                             OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
                             String email = oAuth2User.getAttribute("email");
 
-                            User user = userRepository.findUserByEmailAndDeletedFalse(email)
-                                    .orElseThrow(() -> new RuntimeException(ApiErrorMessage.USER_NOT_FOUND_AFTER_GOOGLE_LOGIN.getMessage()));
+                            User user = userRepository.findByEmail(email).orElse(null);
+
+                            if (user == null) {
+                                user = new User();
+                                user.setEmail(email);
+                                user.setUsername(oAuth2User.getAttribute("name"));
+                                user.setPassword(null);
+                                user.setRegistrationStatus(RegistrationStatus.ACTIVE);
+                                user.setRoles(Set.of(roleRepository.findByName(IamServiceUserRole.USER.getRole())
+                                        .orElseThrow(() -> new RuntimeException(ApiErrorMessage.USER_ROLE_NOT_FOUND.getMessage()))));
+                            } else if (Boolean.TRUE.equals(user.getDeleted())) {
+                                user.setDeleted(false);
+                                user.setRegistrationStatus(RegistrationStatus.ACTIVE);
+                            }
+
+                            user.setLastLogin(LocalDateTime.now());
+                            userRepository.save(user);
 
                             String jwt = jwtTokenProvider.generateToken(user);
 
@@ -156,9 +173,20 @@ public class SecurityConfig {
     }
 
     @Bean
-    public OAuth2UserService<OAuth2UserRequest, OAuth2User> oAuth2UserService(KafkaMessageService kafkaMessageService) {
+    public OAuth2UserService<OAuth2UserRequest, OAuth2User> oAuth2UserService() {
         return request -> {
             OAuth2User oAuth2User = new DefaultOAuth2UserService().loadUser(request);
+
+            String registrationId = request.getClientRegistration().getRegistrationId();
+            String userNameAttribute;
+
+            if ("google".equals(registrationId)) {
+                userNameAttribute = "sub";
+            } else if ("facebook".equals(registrationId)) {
+                userNameAttribute = "id";
+            } else {
+                throw new IllegalArgumentException(ApiErrorMessage.UNSUPPORTED_OAUTH2_PROVIDER.getMessage() + registrationId);
+            }
 
             String email = oAuth2User.getAttribute("email");
             String name = oAuth2User.getAttribute("name");
@@ -190,7 +218,7 @@ public class SecurityConfig {
             return new DefaultOAuth2User(
                     List.of(new SimpleGrantedAuthority(IamServiceUserRole.USER.getRole())),
                     oAuth2User.getAttributes(),
-                    "sub"
+                    userNameAttribute
             );
         };
     }

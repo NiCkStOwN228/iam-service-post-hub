@@ -115,6 +115,6 @@ class PostServiceTest {
         verify(userRepository, times(1)).findById(testUser.getId());
         verify(postRepository, times(1)).save(any(Post.class));
         verify(postMapper, times(1)).toPostDTO(any(Post.class));
-        verify(kafkaMessageService, times(1)).sendPostCreatedMessage(testUser.getId(), testPost.getId());
+        verify(kafkaMessageService, times(1)).sendPostCreatedMessage(testUser.getId(), testUser.getUsername(), testPost.getTitle());
     }
 }

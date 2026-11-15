@@ -8,28 +8,32 @@ import com.post_hub.iam_service.model.entity.Role;
 import com.post_hub.iam_service.model.entity.User;
 import com.post_hub.iam_service.service.model.AuthenticationConstants;
 import io.jsonwebtoken.*;
-import io.jsonwebtoken.io.Decoders;
+        import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.NonNull;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken.Payload;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
+        import java.util.stream.Collectors;
 
 @Slf4j
 @Component
 public class JwtTokenProvider {
     private final SecretKey secretKey;
     private final Long jwtValidityInMilliseconds;
+    private final String googleClientId;
 
     public JwtTokenProvider(@Value("${jwt.secret}") String secret,
-                            @Value("${jwt.expiration:3600000}") long jwtValidityInMilliseconds) {
+                            @Value("${jwt.expiration:3600000}") long jwtValidityInMilliseconds,
+                            @Value("${google.oauth2.client-id}") String googleClientId) {
         this.secretKey = getKey(secret);
         this.jwtValidityInMilliseconds = jwtValidityInMilliseconds;
+        this.googleClientId = googleClientId;
     }
 
     public String generateToken(@NonNull User user) {
@@ -68,6 +72,11 @@ public class JwtTokenProvider {
     public String getUsername(String token) {
         Claims claims = getAllClaimsFromToken(token);
         return claims.get(AuthenticationConstants.USERNAME, String.class);
+    }
+
+    public String getEmail(String token) {
+        Claims claims = getAllClaimsFromToken(token);
+        return claims.get(AuthenticationConstants.USER_EMAIL, String.class);
     }
 
     public String getUserId(String token) {
@@ -109,18 +118,20 @@ public class JwtTokenProvider {
     public GoogleIdToken.Payload verifyGoogleToken(String idTokenString) {
         try {
             GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new JacksonFactory())
-                    .setAudience(Collections.singletonList("1004534717833-q789vrsqcn665gn4m9jg7p569fs9smea.apps.googleusercontent.com"))
+                    .setAudience(Collections.singletonList(googleClientId))
                     .build();
 
             GoogleIdToken idToken = verifier.verify(idTokenString);
             if (idToken != null) {
                 return idToken.getPayload();
             } else {
-                throw new RuntimeException("Failed to verify google id token");
+                throw new RuntimeException("Invalid ID token.");
             }
         } catch (Exception e) {
-            throw new RuntimeException("Failed to verify google id token", e);
+            throw new RuntimeException("Failed to verify Google ID token", e);
         }
     }
+
 }
+
 

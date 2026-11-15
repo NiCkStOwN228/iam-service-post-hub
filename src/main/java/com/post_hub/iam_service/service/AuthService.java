@@ -16,5 +16,5 @@ public interface AuthService {
 
     IamResponse<String> changePassword(ChangePasswordRequest request);
 
-    IamResponse<String> loginWithGoogle(String token);
+    IamResponse<UserProfileDTO> loginWithGoogle(String token);
 }

@@ -16,6 +16,4 @@ CREATE INDEX idx_comments_user_id ON comments (user_id);
 
 INSERT INTO comments (post_id, user_id, message) VALUES
                                                      (1, 1, 'Test comment for first Post'),
-                                                     (2, 2, 'Test comment for second Post'),
-                                                     (4, 4, 'Posting my new comment'),
-                                                     (1, 9, 'try to leave any comment )...');
+                                                     (2, 2, 'Test comment for second Post');

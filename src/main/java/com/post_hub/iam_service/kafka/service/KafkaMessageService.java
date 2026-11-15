@@ -19,12 +19,12 @@ public class KafkaMessageService {
                 .userId(userId)
                 .actionType(ActionType.CREATE)
                 .priorityType(PriorityType.HIGH)
-                .message(ApiKafkaMessage.USER_CREATED.getMessage(username, userId))
+                .message(ApiKafkaMessage.USER_CREATED.getMessage(username))
                 .build();
         messageProducer.sendLogs(message);
     }
 
-    public void sendUserUpdatedMessage (Integer userId, String username) {
+    public void sendUserUpdatedMessage(Integer userId, String username) {
         UtilMessage message = UtilMessage.builder()
                 .userId(userId)
                 .actionType(ActionType.UPDATE)
@@ -45,63 +45,74 @@ public class KafkaMessageService {
     }
 
     /* PostServiceImpl messages */
-    public void sendPostCreatedMessage(Integer userId, Integer postId) {
+    public void sendPostCreatedMessage(Integer userId, String username, String postTitle) {
         UtilMessage message = UtilMessage.builder()
                 .userId(userId)
                 .actionType(ActionType.CREATE)
                 .priorityType(PriorityType.HIGH)
-                .message(ApiKafkaMessage.POST_CREATED.getMessage(userId, postId))
+                .message(ApiKafkaMessage.POST_CREATED.getMessage(username, postTitle))
                 .build();
         messageProducer.sendLogs(message);
     }
 
-    public void sendPostUpdatedMessage(Integer userId, Integer postId) {
+    public void sendPostUpdatedMessage(Integer userId, String username, String postTitle) {
         UtilMessage message = UtilMessage.builder()
                 .userId(userId)
                 .actionType(ActionType.UPDATE)
                 .priorityType(PriorityType.MEDIUM)
-                .message(ApiKafkaMessage.POST_UPDATED.getMessage(postId))
+                .message(ApiKafkaMessage.POST_UPDATED.getMessage(username, postTitle))
                 .build();
         messageProducer.sendLogs(message);
     }
 
-    public void sendPostDeletedMessage(Integer userId, Integer postId) {
+    public void sendPostDeletedMessage(Integer userId, String username, String postTitle) {
         UtilMessage message = UtilMessage.builder()
                 .userId(userId)
                 .actionType(ActionType.DELETE)
                 .priorityType(PriorityType.LOW)
-                .message(ApiKafkaMessage.POST_DELETED.getMessage(postId, userId))
+                .message(ApiKafkaMessage.POST_DELETED.getMessage(username, postTitle))
                 .build();
         messageProducer.sendLogs(message);
     }
 
     /* CommentServiceImpl messages */
-    public void sendCommentCreatedMessage(Integer userId, Integer commentId) {
+    public void sendCommentCreatedMessage(Integer userId, String username, String commentMessage) {
         UtilMessage message = UtilMessage.builder()
                 .userId(userId)
                 .actionType(ActionType.CREATE)
                 .priorityType(PriorityType.HIGH)
-                .message(ApiKafkaMessage.COMMENT_CREATED.getMessage(userId, commentId))
+                .message(ApiKafkaMessage.COMMENT_CREATED.getMessage(username, commentMessage))
                 .build();
         messageProducer.sendLogs(message);
     }
 
-    public void sendCommentUpdatedMessage(Integer userId, Integer commentId, String commentMessage) {
+    public void sendCommentUpdatedMessage(Integer userId, String username, String commentMessage) {
         UtilMessage message = UtilMessage.builder()
                 .userId(userId)
                 .actionType(ActionType.UPDATE)
                 .priorityType(PriorityType.MEDIUM)
-                .message(ApiKafkaMessage.COMMENT_UPDATED.getMessage(commentMessage, userId, commentId))
+                .message(ApiKafkaMessage.COMMENT_UPDATED.getMessage(username, commentMessage))
                 .build();
         messageProducer.sendLogs(message);
     }
 
-    public void sendCommentDeletedMessage(Integer userId, Integer commentId) {
+    public void sendCommentDeletedMessage(Integer userId, String username, String commentMessage) {
         UtilMessage message = UtilMessage.builder()
                 .userId(userId)
                 .actionType(ActionType.DELETE)
                 .priorityType(PriorityType.HIGH)
-                .message(ApiKafkaMessage.COMMENT_DELETED.getMessage(commentId, userId))
+                .message(ApiKafkaMessage.COMMENT_DELETED.getMessage(username, commentMessage))
+                .build();
+        messageProducer.sendLogs(message);
+    }
+
+    /* AuthServiceImpl messages */
+    public void sendUserRegisteredMessage(Integer userId, String username) {
+        UtilMessage message = UtilMessage.builder()
+                .userId(userId)
+                .actionType(ActionType.CREATE)
+                .priorityType(PriorityType.HIGH)
+                .message(ApiKafkaMessage.USER_REGISTERED.getMessage(username))
                 .build();
         messageProducer.sendLogs(message);
     }

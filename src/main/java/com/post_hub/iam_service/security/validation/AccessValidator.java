@@ -2,6 +2,7 @@ package com.post_hub.iam_service.security.validation;
 
 import com.post_hub.iam_service.model.constants.ApiErrorMessage;
 import com.post_hub.iam_service.model.entity.User;
+import com.post_hub.iam_service.model.enums.RegistrationStatus;
 import com.post_hub.iam_service.model.exception.DataExistException;
 import com.post_hub.iam_service.model.exception.InvalidDataException;
 import com.post_hub.iam_service.model.exception.InvalidPasswordException;
@@ -24,11 +25,15 @@ public class AccessValidator {
 
     public void validateNewUser(String username, String email, String password, String confirmPassword) {
         userRepository.findByUsername(username).ifPresent(existingUser -> {
-            throw new DataExistException(ApiErrorMessage.USERNAME_ALREADY_EXISTS.getMessage(username));
+            if (existingUser.getRegistrationStatus() == RegistrationStatus.ACTIVE) {
+                throw new DataExistException(ApiErrorMessage.USERNAME_ALREADY_EXISTS.getMessage(username));
+            }
         });
 
         userRepository.findByEmail(email).ifPresent(existingUser -> {
-            throw new DataExistException(ApiErrorMessage.EMAIL_ALREADY_EXISTS.getMessage(email));
+            if (existingUser.getRegistrationStatus() == RegistrationStatus.ACTIVE) {
+                throw new DataExistException(ApiErrorMessage.EMAIL_ALREADY_EXISTS.getMessage(email));
+            }
         });
 
         if (!password.equals(confirmPassword)) {

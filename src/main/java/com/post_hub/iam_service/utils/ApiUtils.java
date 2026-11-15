@@ -50,4 +50,13 @@ public class ApiUtils {
         authorizationCookie.setMaxAge(0);
         return authorizationCookie;
     }
+
+    public static String generateRandomToken(int length, String characters) {
+        StringBuilder token = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            int index = (int) (Math.random() * characters.length());
+            token.append(characters.charAt(index));
+        }
+        return token.toString();
+    }
 }

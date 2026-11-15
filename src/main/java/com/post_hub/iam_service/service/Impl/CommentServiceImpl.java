@@ -71,7 +71,7 @@ public class CommentServiceImpl implements CommentService {
         post.incrementCommentsCount();
         postRepository.save(post);
 
-        kafkaMessageService.sendCommentCreatedMessage(user.getId(), comment.getId());
+        kafkaMessageService.sendCommentCreatedMessage(user.getId(), user.getUsername(), comment.getMessage());
 
         return IamResponse.createSuccessful(commentMapper.toDto(comment));
     }
@@ -93,7 +93,7 @@ public class CommentServiceImpl implements CommentService {
         commentMapper.updateComment(comment, request);
         comment = commentRepository.save(comment);
 
-        kafkaMessageService.sendCommentUpdatedMessage(comment.getUser().getId(), comment.getId(), comment.getMessage());
+        kafkaMessageService.sendCommentUpdatedMessage(comment.getUser().getId(), comment.getUser().getUsername(), comment.getMessage());
 
         return IamResponse.createSuccessful(commentMapper.toDto(comment));
     }
@@ -113,7 +113,7 @@ public class CommentServiceImpl implements CommentService {
         post.decrementCommentsCount();
         postRepository.save(post);
 
-        kafkaMessageService.sendCommentDeletedMessage(comment.getUser().getId(), comment.getId());
+        kafkaMessageService.sendCommentDeletedMessage(comment.getUser().getId(), comment.getUser().getUsername(), comment.getMessage());
 
         IamResponse.createSuccessful(postMapper.toPostDTO(post));
     }

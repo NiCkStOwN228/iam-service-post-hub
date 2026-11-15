@@ -99,9 +99,9 @@ public class UserController {
     }
 
     @GetMapping("${end.points.info}")
-    @Operation(summary = "Get user info", description = "Get user info")
     public ResponseEntity<IamResponse<UserDTO>> getUserData(Principal principal) {
         IamResponse<UserDTO> response = userService.getUserInfo(principal.getName());
         return ResponseEntity.ok(response);
     }
+
 }

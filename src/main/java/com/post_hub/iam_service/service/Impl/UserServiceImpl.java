@@ -182,12 +182,9 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public IamResponse<UserDTO> getUserInfo(String username) {
-        return userRepository.findByUsername(username)
-                .map(user -> {
-                    UserDTO userDto = userMapper.toDto(user);
-                    return IamResponse.createSuccessful(userDto);
-                })
-                .orElse(IamResponse.createFailed(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(username)));
+    public IamResponse<UserDTO> getUserInfo(String email) {
+        return userRepository.findByEmail(email)
+                .map(user -> IamResponse.createSuccessful(userMapper.toDto(user)))
+                .orElse(IamResponse.createFailed(ApiErrorMessage.EMAIL_NOT_FOUND.getMessage(email)));
     }
 }

@@ -2,7 +2,7 @@ package com.post_hub.iam_service.controller;
 
 import com.post_hub.iam_service.model.constants.ApiLogMessage;
 import com.post_hub.iam_service.model.constants.ApiMessage;
-import com.post_hub.iam_service.model.dto.GoogleTokenRequestDTO;
+import com.post_hub.iam_service.model.dto.google.auth.GoogleTokenRequestDTO;
 import com.post_hub.iam_service.model.request.user.ChangePasswordRequest;
 import com.post_hub.iam_service.model.request.user.LoginRequest;
 import com.post_hub.iam_service.model.dto.user.UserProfileDTO;
@@ -74,7 +74,6 @@ public class AuthController {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
 
         IamResponse<String> result = authService.registerUser(request);
-
         return ResponseEntity.ok(result);
     }
 
@@ -110,6 +109,7 @@ public class AuthController {
     }
 
     @PostMapping("${end.points.oauth2.one.tap}")
+    @Operation(summary = "Google One Tap Login", description = "Login with Google One Tap token")
     public ResponseEntity<IamResponse<UserProfileDTO>> loginWithGoogleOneTap(
             @RequestBody GoogleTokenRequestDTO request) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
@@ -117,6 +117,4 @@ public class AuthController {
         IamResponse<UserProfileDTO> result = authService.loginWithGoogle(request.getCredential());
         return ResponseEntity.ok(result);
     }
-
-
 }

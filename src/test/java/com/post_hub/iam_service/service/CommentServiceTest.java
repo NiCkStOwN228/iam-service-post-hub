@@ -125,6 +125,6 @@ class CommentServiceTest {
         verify(postRepository, times(1)).findByIdAndDeletedFalse(testPost.getId());
         verify(commentRepository, times(1)).save(any(Comment.class));
         verify(commentMapper, times(1)).toDto(any(Comment.class));
-        verify(kafkaMessageService, times(1)).sendCommentCreatedMessage(testUser.getId(), testPost.getId());
+        verify(kafkaMessageService, times(1)).sendCommentCreatedMessage(testUser.getId(), testUser.getUsername(), tesComment.getMessage());
     }
 }
