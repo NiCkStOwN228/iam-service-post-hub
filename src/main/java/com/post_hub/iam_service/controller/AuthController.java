@@ -1,8 +1,8 @@
 package com.post_hub.iam_service.controller;
 
 import com.post_hub.iam_service.model.constants.ApiLogMessage;
-import com.post_hub.iam_service.model.constants.ApiMessage;
 import com.post_hub.iam_service.model.dto.google.auth.GoogleTokenRequestDTO;
+import com.post_hub.iam_service.model.exception.NotFoundException;
 import com.post_hub.iam_service.model.request.user.ChangePasswordRequest;
 import com.post_hub.iam_service.model.request.user.LoginRequest;
 import com.post_hub.iam_service.model.dto.user.UserProfileDTO;
@@ -21,9 +21,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import java.net.URI;
+import org.springframework.beans.factory.annotation.Value;
 
 @Slf4j
 @RestController
@@ -98,14 +101,28 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
+    @Value("${redirect.email.confirmed}")
+    private String redirectEmailConfirmed;
+
+    @Value("${redirect.email.already.confirmed}")
+    private String redirectEmailAlreadyConfirmed;
+
     @GetMapping("${end.points.confirm}")
     @Operation(summary = "Email confirmation", description = "Email confirmation")
-    public ResponseEntity<IamResponse<String>> registerConfirmation(
-            @RequestParam String token) {
+    public ResponseEntity<Void> registerConfirmation(@RequestParam String token) {
         log.trace(ApiLogMessage.NAME_OF_CURRENT_METHOD.getValue(), ApiUtils.getMethodName());
 
-        mailSenderService.validateToken(token);
-        return ResponseEntity.ok(IamResponse.createSuccessful(ApiMessage.EMAIL_CONFIRMED.getMessage()));
+        String target;
+        try {
+            mailSenderService.validateToken(token);
+            target = redirectEmailConfirmed;
+        } catch (NotFoundException e) {
+            target = redirectEmailAlreadyConfirmed;
+        }
+
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create(target))
+                .build();
     }
 
     @PostMapping("${end.points.oauth2.one.tap}")
