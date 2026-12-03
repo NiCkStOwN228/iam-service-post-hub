@@ -29,7 +29,7 @@ public class JwtTokenProvider {
     private final String googleClientId;
 
     public JwtTokenProvider(@Value("${jwt.secret}") String secret,
-                            @Value("${jwt.expiration:3600000}") long jwtValidityInMilliseconds,
+                            @Value("${jwt.expiration}") long jwtValidityInMilliseconds,
                             @Value("${google.oauth2.client-id}") String googleClientId) {
         this.secretKey = getKey(secret);
         this.jwtValidityInMilliseconds = jwtValidityInMilliseconds;

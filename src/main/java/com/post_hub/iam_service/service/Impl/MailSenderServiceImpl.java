@@ -31,7 +31,7 @@ public class MailSenderServiceImpl implements MailSenderService {
 
     @Value("${base.url}")
     private String baseUrl;
-    @Value("${MAIL_USERNAME}")
+    @Value("${spring.mail.username}")
     private String senderEmail;
     @Value("post-hub-chernets")
     private String senderName;

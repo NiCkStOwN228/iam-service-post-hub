@@ -48,7 +48,6 @@ data_check:
       echo DOCKER_NETWORK $DOCKER_NETWORK
       echo CI_REGISTRY $CI_REGISTRY
       echo CI_REGISTRY_USER $CI_REGISTRY_USER
-      echo CI_REGISTRY_PASSWORD $CI_REGISTRY_PASSWORD
       ssh root@$HOST "docker ps -a"
 
 build_jar:
@@ -107,7 +106,6 @@ deploy:
     - |
       echo "!!!!! Start deploy job !!!!!"
       echo "!!!!! CI_REGISTRY_USER '$CI_REGISTRY_USER' !!!!!"
-      echo "!!!!! CI_REGISTRY_PASSWORD '$CI_REGISTRY_PASSWORD' !!!!!"
       ssh root@$HOST "docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY"
       echo "!!!!! LOGIN IS SUCCESSFUL !!!!!"
 

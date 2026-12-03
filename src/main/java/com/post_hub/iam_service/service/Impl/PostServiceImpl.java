@@ -147,9 +147,9 @@ public class PostServiceImpl implements PostService {
 
     @Transactional(readOnly = true)
     public IamResponse<LinkedList<PostDTO>> findAllPostsByUser() {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(username)));
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(email)));
 
         LinkedList<Post> posts = postRepository.findAllByUserIdAndDeletedFalse(user.getId());
         LinkedList<PostDTO> postDto = postMapper.toDtoList(posts);

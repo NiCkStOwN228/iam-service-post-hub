@@ -160,9 +160,9 @@ public class CommentServiceImpl implements CommentService {
 
     @Transactional(readOnly = true)
     public IamResponse<LinkedList<CommentDTO>> findAllCommentsByUser() {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(username)));
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException(ApiErrorMessage.USER_NOT_FOUND_BY_ID.getMessage(email)));
 
         LinkedList<Comment> comments = commentRepository.findAllByUserIdAndDeletedFalse(user.getId());
         LinkedList<CommentDTO> commentDto = commentMapper.toDtoList(comments);

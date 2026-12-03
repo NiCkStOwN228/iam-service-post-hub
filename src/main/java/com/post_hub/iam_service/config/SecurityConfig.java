@@ -124,7 +124,7 @@ public class SecurityConfig {
 
                             String jwt = jwtTokenProvider.generateToken(user);
 
-                            response.sendRedirect("https://post-hub-chernets.shop/pages/oauth2-success.html?token=" + jwt);
+                            response.sendRedirect("http://localhost:8189/pages/oauth2-success.html?token=" + jwt);
                         }))
                 .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
 
